@@ -668,7 +668,7 @@
     const firebaseConfig = {
       apiKey: "AIzaSyCu8dEIuBf4pm5fFbozc0qU6ujUT7NaCNc",
       authDomain: "syncstudy-678c2.firebaseapp.com",
-      databaseURL: "https://console.firebase.google.com/project/syncstudy-678c2/database/syncstudy-678c2-default-rtdb/data/~2F",
+      databaseURL: "https://syncstudy-678c2-default-rtdb.firebaseio.com",
       projectId: "syncstudy-678c2",
       storageBucket: "syncstudy-678c2.firebasestorage.app",
       messagingSenderId: "979622066699",
@@ -676,16 +676,14 @@
       measurementId: "G-G7PDZ6XDQH"
     };
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
     try {
-      const analytics = getAnalytics(app);
+      getAnalytics(app);
     } catch {
       // Bỏ qua nếu chạy trên môi trường không hỗ trợ Analytics
     }
     const db = getDatabase(app);
 
-    // Trạng thái phiên hiện tại
     let currentRoom = "";
     let currentUser = "Thành viên";
     let unsubscribeRoom = null;
@@ -695,7 +693,6 @@
       whiteboard: { image: "", notes: {} }
     };
 
-    // Tham chiếu DOM
     const lobbyScreen = document.getElementById("lobbyScreen");
     const workspaceScreen = document.getElementById("workspaceScreen");
     const userNameInput = document.getElementById("userNameInput");
@@ -709,7 +706,6 @@
     const copyCodeBtn = document.getElementById("copyCodeBtn");
     const leaveRoomBtn = document.getElementById("leaveRoomBtn");
 
-    // Khôi phục tên người dùng và mã phòng lần trước
     userNameInput.value = localStorage.getItem("syncstudy_user") || "";
     const savedRoom = localStorage.getItem("syncstudy_last_room");
     if (savedRoom) roomCodeInput.value = savedRoom;
@@ -801,11 +797,11 @@
     leaveRoomBtn.addEventListener("click", () => {
       if (typeof unsubscribeRoom === "function") unsubscribeRoom();
       currentRoom = "";
+      roomData = { tasks: {}, docs: {}, whiteboard: { image: "", notes: {} } };
       workspaceScreen.style.display = "none";
       lobbyScreen.style.display = "flex";
     });
 
-    // Chuyển tab
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -937,7 +933,6 @@
           });
         });
 
-        // Kéo thả sticky note
         header.addEventListener("pointerdown", (e) => {
           if (e.target === delBtn) return;
           e.preventDefault();
