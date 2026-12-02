@@ -492,12 +492,133 @@
       text-decoration: underline;
     }
 
+    /* Group Chat */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-messages {
+      height: 400px;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .chat-msg {
+      max-width: 78%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      align-self: flex-start;
+    }
+
+    .chat-msg.self {
+      align-self: flex-end;
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+
+    .chat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .chat-sender {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chat-msg.self .chat-sender {
+      color: #1e40af;
+    }
+
+    .chat-body {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .chat-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .chat-del-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+
+    .chat-del-btn:hover {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .chat-form textarea {
+      min-height: 44px;
+      max-height: 120px;
+      resize: vertical;
+      flex: 1;
+    }
+
+    .chat-form button {
+      height: 44px;
+      padding: 0 20px;
+      white-space: nowrap;
+    }
+
     @media (max-width: 900px) {
       .kanban-grid {
         grid-template-columns: 1fr 1fr;
       }
       .task-form, .doc-form {
         grid-template-columns: 1fr;
+      }
+      .chat-msg {
+        max-width: 90%;
       }
     }
 
@@ -511,6 +632,9 @@
       .wb-stage {
         height: 420px;
       }
+      .chat-messages {
+        height: 340px;
+      }
     }
   </style>
 </head>
@@ -520,7 +644,7 @@
   <section id="lobbyScreen" class="lobby-wrap">
     <div class="lobby-card">
       <h1>SyncStudy</h1>
-      <p>Tạo phòng, chia sẻ mã phòng và đồng bộ bảng trắng, đầu việc Kanban cùng kho tài liệu qua Internet.</p>
+      <p>Tạo phòng, chia sẻ mã phòng và đồng bộ bảng trắng, đầu việc Kanban, kho tài liệu cùng phòng chat nhóm qua Internet.</p>
 
       <div class="form-group">
         <label for="userNameInput">Tên hiển thị của bạn</label>
@@ -565,6 +689,7 @@
       <button class="tab-btn active" data-tab="whiteboard" type="button">Bảng trắng</button>
       <button class="tab-btn" data-tab="kanban" type="button">Chia đầu việc (Kanban)</button>
       <button class="tab-btn" data-tab="docs" type="button">Kho tài liệu</button>
+      <button class="tab-btn" data-tab="chat" type="button">Chat nhóm <span id="chatCountBadge">(0)</span></button>
     </nav>
 
     <!-- TAB 1: BẢNG TRẮNG -->
@@ -650,6 +775,28 @@
 
       <div id="docList" class="doc-list"></div>
     </section>
+
+    <!-- TAB 4: CHAT NHÓM -->
+    <section id="tab-chat" class="panel">
+      <div class="chat-box">
+        <div class="chat-header">
+          <div>
+            <strong>Phòng chat nhóm</strong>
+            <span style="font-size: 13px; color: var(--muted); margin-left: 8px;">Nhấn Enter để gửi, Shift + Enter để xuống dòng</span>
+          </div>
+          <button id="clearChatBtn" type="button" class="danger small">Xóa lịch sử chat</button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-empty">Chưa có tin nhắn nào. Hãy gửi tin nhắn đầu tiên cho nhóm!</div>
+        </div>
+
+        <form id="chatForm" class="chat-form">
+          <textarea id="chatInput" rows="1" placeholder="Nhập tin nhắn gửi tới phòng..." required></textarea>
+          <button type="submit">Gửi</button>
+        </form>
+      </div>
+    </section>
   </main>
 
   <script type="module">
@@ -690,6 +837,7 @@
     let roomData = {
       tasks: {},
       docs: {},
+      messages: {},
       whiteboard: { image: "", notes: {} }
     };
 
@@ -759,6 +907,7 @@
         roomData = {
           tasks: val.tasks || {},
           docs: val.docs || {},
+          messages: val.messages || {},
           whiteboard: {
             image: (val.whiteboard && val.whiteboard.image) || "",
             notes: (val.whiteboard && val.whiteboard.notes) || {}
@@ -766,6 +915,7 @@
         };
         renderKanban();
         renderDocs();
+        renderChat();
         renderWhiteboard(roomData.whiteboard);
       });
     }
@@ -797,7 +947,7 @@
     leaveRoomBtn.addEventListener("click", () => {
       if (typeof unsubscribeRoom === "function") unsubscribeRoom();
       currentRoom = "";
-      roomData = { tasks: {}, docs: {}, whiteboard: { image: "", notes: {} } };
+      roomData = { tasks: {}, docs: {}, messages: {}, whiteboard: { image: "", notes: {} } };
       workspaceScreen.style.display = "none";
       lobbyScreen.style.display = "flex";
     });
@@ -807,7 +957,11 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        const targetTab = btn.dataset.tab;
+        document.getElementById(`tab-${targetTab}`).classList.add("active");
+        if (targetTab === "chat") {
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
       });
     });
 
@@ -1158,6 +1312,110 @@
         item.appendChild(delBtn);
         docList.appendChild(item);
       });
+    }
+
+    // --- CHAT NHÓM ---
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatCountBadge = document.getElementById("chatCountBadge");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+
+    function formatMsgTime(ts) {
+      if (!ts) return "";
+      const d = new Date(Number(ts));
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function sendChatMessage() {
+      if (!currentRoom) return;
+      const text = (chatInput.value || "").trim();
+      if (!text) return;
+
+      const sender = getUserName();
+      currentUser = sender;
+      activeUserLabel.textContent = `Bạn: ${currentUser}`;
+
+      const msgRef = push(ref(db, `rooms/${currentRoom}/messages`));
+      await set(msgRef, {
+        text,
+        sender,
+        createdAt: Date.now()
+      });
+
+      chatInput.value = "";
+      chatInput.focus();
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await sendChatMessage();
+    });
+
+    chatInput.addEventListener("keydown", async (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        await sendChatMessage();
+      }
+    });
+
+    clearChatBtn.addEventListener("click", async () => {
+      if (!currentRoom) return;
+      if (!confirm("Xóa toàn bộ tin nhắn trong phòng chat này?")) return;
+      await set(ref(db, `rooms/${currentRoom}/messages`), {});
+    });
+
+    function renderChat() {
+      const entries = Object.entries(roomData.messages || {}).sort(
+        (a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0)
+      );
+
+      chatCountBadge.textContent = `(${entries.length})`;
+      chatMessages.innerHTML = "";
+
+      if (entries.length === 0) {
+        chatMessages.innerHTML = `<div class="chat-empty">Chưa có tin nhắn nào. Hãy gửi tin nhắn đầu tiên cho nhóm!</div>`;
+        return;
+      }
+
+      entries.forEach(([msgId, msg]) => {
+        const senderName = msg.sender || "Thành viên";
+        const isSelf = senderName === currentUser;
+
+        const bubble = document.createElement("div");
+        bubble.className = `chat-msg${isSelf ? " self" : ""}`;
+
+        const meta = document.createElement("div");
+        meta.className = "chat-meta";
+        meta.innerHTML = `
+          <span class="chat-sender">${escapeHtml(senderName)}${isSelf ? " (Bạn)" : ""}</span>
+          <span>${escapeHtml(formatMsgTime(msg.createdAt))}</span>
+        `;
+
+        const body = document.createElement("div");
+        body.className = "chat-body";
+        body.textContent = msg.text || "";
+
+        const footer = document.createElement("div");
+        footer.className = "chat-footer-row";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "chat-del-btn";
+        delBtn.textContent = "Xóa";
+        delBtn.addEventListener("click", () => {
+          remove(ref(db, `rooms/${currentRoom}/messages/${msgId}`));
+        });
+
+        footer.appendChild(delBtn);
+        bubble.appendChild(meta);
+        bubble.appendChild(body);
+        bubble.appendChild(footer);
+        chatMessages.appendChild(bubble);
+      });
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
     function escapeHtml(str) {
