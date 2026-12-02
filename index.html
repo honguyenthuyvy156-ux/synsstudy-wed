@@ -231,12 +231,26 @@
       padding: 9px 16px;
       border-radius: 10px;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .tab-btn.active {
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+
+    .unread-badge {
+      display: none;
+      background: var(--danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.4;
     }
 
     .panel {
@@ -492,6 +506,101 @@
       text-decoration: underline;
     }
 
+    /* Chat */
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-header-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .chat-messages {
+      height: 430px;
+      overflow-y: auto;
+      padding: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 75%;
+    }
+
+    .msg-row.own {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      padding: 0 4px;
+    }
+
+    .msg-bubble {
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg-row.own .msg-bubble {
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.other .msg-bubble {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-form input {
+      flex: 1;
+    }
+
+    .chat-form button {
+      white-space: nowrap;
+      padding: 9px 20px;
+    }
+
     @media (max-width: 900px) {
       .kanban-grid {
         grid-template-columns: 1fr 1fr;
@@ -511,6 +620,12 @@
       .wb-stage {
         height: 420px;
       }
+      .msg-row {
+        max-width: 88%;
+      }
+      .chat-messages {
+        height: 360px;
+      }
     }
   </style>
 </head>
@@ -520,7 +635,7 @@
   <section id="lobbyScreen" class="lobby-wrap">
     <div class="lobby-card">
       <h1>SyncStudy</h1>
-      <p>Tạo phòng, chia sẻ mã phòng và đồng bộ bảng trắng, đầu việc Kanban cùng kho tài liệu qua Internet.</p>
+      <p>Tạo phòng, chia sẻ mã phòng và đồng bộ bảng trắng, đầu việc Kanban, kho tài liệu cùng phòng chat nhóm qua Internet.</p>
 
       <div class="form-group">
         <label for="userNameInput">Tên hiển thị của bạn</label>
@@ -565,6 +680,10 @@
       <button class="tab-btn active" data-tab="whiteboard" type="button">Bảng trắng</button>
       <button class="tab-btn" data-tab="kanban" type="button">Chia đầu việc (Kanban)</button>
       <button class="tab-btn" data-tab="docs" type="button">Kho tài liệu</button>
+      <button class="tab-btn" data-tab="chat" type="button">
+        Thảo luận nhóm
+        <span id="chatUnreadBadge" class="unread-badge">0</span>
+      </button>
     </nav>
 
     <!-- TAB 1: BẢNG TRẮNG -->
@@ -650,6 +769,26 @@
 
       <div id="docList" class="doc-list"></div>
     </section>
+
+    <!-- TAB 4: PHÒNG CHAT NHÓM -->
+    <section id="tab-chat" class="panel">
+      <div class="chat-header">
+        <div>
+          <strong>Kênh trao đổi trực tiếp</strong>
+          <div class="chat-header-info">Tin nhắn được đồng bộ tức thì với tất cả thành viên đang trong phòng.</div>
+        </div>
+        <button id="clearChatBtn" type="button" class="danger small">Xóa lịch sử chat</button>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="chat-empty">Chưa có tin nhắn nào. Hãy gửi lời chào tới nhóm!</div>
+      </div>
+
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Nhập nội dung thảo luận và nhấn Enter để gửi..." maxlength="600" autocomplete="off" required />
+        <button type="submit">Gửi</button>
+      </form>
+    </section>
   </main>
 
   <script type="module">
@@ -668,7 +807,7 @@
     const firebaseConfig = {
       apiKey: "AIzaSyCu8dEIuBf4pm5fFbozc0qU6ujUT7NaCNc",
       authDomain: "syncstudy-678c2.firebaseapp.com",
-      databaseURL: "https://syncstudy-678c2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      databaseURL: "https://syncstudy-678c2-default-rtdb.firebaseio.com",
       projectId: "syncstudy-678c2",
       storageBucket: "syncstudy-678c2.firebasestorage.app",
       messagingSenderId: "979622066699",
@@ -688,10 +827,14 @@
     // Trạng thái phiên hiện tại
     let currentRoom = "";
     let currentUser = "Thành viên";
+    let activeTab = "whiteboard";
+    let seenMessageCount = 0;
+    let isFirstSync = true;
     let unsubscribeRoom = null;
     let roomData = {
       tasks: {},
       docs: {},
+      messages: {},
       whiteboard: { image: "", notes: {} }
     };
 
@@ -708,6 +851,7 @@
     const activeUserLabel = document.getElementById("activeUserLabel");
     const copyCodeBtn = document.getElementById("copyCodeBtn");
     const leaveRoomBtn = document.getElementById("leaveRoomBtn");
+    const chatUnreadBadge = document.getElementById("chatUnreadBadge");
 
     // Khôi phục tên người dùng và mã phòng lần trước
     userNameInput.value = localStorage.getItem("syncstudy_user") || "";
@@ -738,6 +882,9 @@
 
       currentUser = getUserName();
       currentRoom = cleanCode;
+      seenMessageCount = 0;
+      isFirstSync = true;
+      updateUnreadBadge(0);
       localStorage.setItem("syncstudy_last_room", currentRoom);
 
       if (typeof unsubscribeRoom === "function") {
@@ -763,6 +910,7 @@
         roomData = {
           tasks: val.tasks || {},
           docs: val.docs || {},
+          messages: val.messages || {},
           whiteboard: {
             image: (val.whiteboard && val.whiteboard.image) || "",
             notes: (val.whiteboard && val.whiteboard.notes) || {}
@@ -771,6 +919,7 @@
         renderKanban();
         renderDocs();
         renderWhiteboard(roomData.whiteboard);
+        renderChat();
       });
     }
 
@@ -811,9 +960,27 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+        activeTab = btn.dataset.tab;
+        document.getElementById(`tab-${activeTab}`).classList.add("active");
+
+        if (activeTab === "chat") {
+          const total = Object.keys(roomData.messages || {}).length;
+          seenMessageCount = total;
+          updateUnreadBadge(0);
+          const chatBox = document.getElementById("chatMessages");
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
       });
     });
+
+    function updateUnreadBadge(count) {
+      if (count > 0) {
+        chatUnreadBadge.textContent = count > 99 ? "99+" : String(count);
+        chatUnreadBadge.style.display = "inline-block";
+      } else {
+        chatUnreadBadge.style.display = "none";
+      }
+    }
 
     // --- BẢNG TRẮNG + STICKY NOTES ---
     const canvas = document.getElementById("wbCanvas");
@@ -1163,6 +1330,83 @@
         item.appendChild(delBtn);
         docList.appendChild(item);
       });
+    }
+
+    // --- PHÒNG CHAT NHÓM ---
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const chatMessages = document.getElementById("chatMessages");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentRoom) return;
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const msgRef = push(ref(db, `rooms/${currentRoom}/messages`));
+      await set(msgRef, {
+        sender: currentUser,
+        text,
+        createdAt: Date.now()
+      });
+
+      chatInput.value = "";
+      chatInput.focus();
+    });
+
+    clearChatBtn.addEventListener("click", async () => {
+      if (!currentRoom) return;
+      if (!confirm("Xóa toàn bộ lịch sử trò chuyện của phòng này?")) return;
+      await remove(ref(db, `rooms/${currentRoom}/messages`));
+      seenMessageCount = 0;
+      updateUnreadBadge(0);
+    });
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      const date = new Date(ts);
+      return date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderChat() {
+      const entries = Object.entries(roomData.messages || {}).sort(
+        (a, b) => (a[1].createdAt || 0) - (b[1].createdAt || 0)
+      );
+
+      if (isFirstSync) {
+        seenMessageCount = entries.length;
+        isFirstSync = false;
+      } else if (activeTab === "chat") {
+        seenMessageCount = entries.length;
+        updateUnreadBadge(0);
+      } else {
+        const unread = Math.max(0, entries.length - seenMessageCount);
+        updateUnreadBadge(unread);
+      }
+
+      chatMessages.innerHTML = "";
+      if (entries.length === 0) {
+        chatMessages.innerHTML = `<div class="chat-empty">Chưa có tin nhắn nào. Hãy gửi lời chào tới nhóm!</div>`;
+        return;
+      }
+
+      entries.forEach(([, msg]) => {
+        const isOwn = (msg.sender || "") === currentUser;
+        const row = document.createElement("div");
+        row.className = `msg-row ${isOwn ? "own" : "other"}`;
+
+        const timeText = formatTime(msg.createdAt);
+        const senderLabel = isOwn ? `Bạn • ${timeText}` : `${escapeHtml(msg.sender || "Thành viên")} • ${timeText}`;
+
+        row.innerHTML = `
+          <div class="msg-meta">${senderLabel}</div>
+          <div class="msg-bubble">${escapeHtml(msg.text || "")}</div>
+        `;
+        chatMessages.appendChild(row);
+      });
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
     function escapeHtml(str) {
